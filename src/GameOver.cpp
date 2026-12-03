@@ -5,8 +5,8 @@
 using namespace mup::html;
 
 
-std::string Wordle::GameOver(std::string status) {
-    using game_over = div_<(id = "game-over", class_ = "game-over", hx_swap_oob = "outerHTML")>;
+std::string Wordle::GameOver(std::string status, std::optional<std::string> swap) {
+    using game_over = div_<(id = "game-over", class_ = "game-over")>;
     using end_title = div_<(class_ = "end-title")>;
 
     prev_status = status;
@@ -15,6 +15,8 @@ std::string Wordle::GameOver(std::string status) {
         return game_over{};
 
     return game_over{
+        hx_swap_oob = swap,
+
         [&]() -> std::string {
             if (status == "won")
                 return end_title{

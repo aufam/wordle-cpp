@@ -1,6 +1,7 @@
 #include <boost/asio.hpp>
 #include <boost/beast.hpp>
 #include <boost/uuid.hpp>
+#include <boost/url.hpp>
 #include <boost/random.hpp>
 #include <iostream>
 #include <fstream>
@@ -96,16 +97,6 @@ int main() {
         return std::make_shared<Wordle>(Wordle::New(words->answers[dist(rng)], words, hard_mode));
     };
 
-    const auto remove_oob = [](std::string &&html) {
-        constexpr std::string_view attr = R"(hx-swap-oob="outerHTML")";
-
-        size_t pos = 0;
-        while ((pos = html.find(attr, pos)) != std::string::npos)
-            html.erase(pos, attr.size());
-
-        return html;
-    };
-
     engine.route(brb::verb::get, "/", [&](brb::Context &c) -> brb::awaitable<void> {
         auto id = get_id(c);
 
@@ -117,7 +108,7 @@ int main() {
             return all[id] = new_random();
         }();
 
-        c.response_string().body() = remove_oob(w->Page());
+        c.response_string().body() = w->Page();
         c.res().set(brb::field::content_type, "text/html");
 
         co_return;
@@ -131,10 +122,10 @@ int main() {
             return all[id] = new_random(all.count(id) == 0 ? false : all.at(id)->hard_mode);
         }();
 
-        co_await c.HTML(remove_oob(w->Game()));
+        co_await c.HTML(w->Game());
     });
 
-    engine.route(brb::verb::post, "/press/:key", [&](brb::Context &c) -> brb::awaitable<void> {
+    const auto get_wordle = [&](brb::Context &c) -> brb::awaitable<void> {
         auto id = get_id(c);
 
         auto [w, err] = [&]() -> std::pair<std::shared_ptr<Wordle>, std::string> {
@@ -145,14 +136,34 @@ int main() {
                 return {nullptr, "User data not found, please reload the page"};
         }();
 
-        if (!err.empty()) {
+        c.set("wordle", w);
+
+        if (!err.empty())
             co_await c.HTML(w->Toast(err));
-        } else if (auto key = std::string(c.get(":key")); key == "toggle-hard-mode") {
-            fmt::println("hardmode={}", w->hard_mode);
-            co_await c.HTML(w->ToggleHardMode(true));
+        else
+            co_await c.next();
+    };
+
+    engine.route(brb::verb::post, "/set", get_wordle, [&](brb::Context &c) -> brb::awaitable<void> {
+        auto w = c.get<std::shared_ptr<Wordle>>("wordle");
+        auto q = boost::urls::parse_query(c.parser_string().get().body());
+        if (!q)
+            co_return co_await c.HTML(w->Toast(q.error().message()));
+
+        auto hard_mode = q->get_or("hard_mode");
+        if (hard_mode == "true") {
+            w->hard_mode = true;
+        } else if (hard_mode == "false") {
+            w->hard_mode = false;
         } else {
-            co_await c.HTML(w->Press(key));
+            co_return co_await c.HTML(w->Toast("hard mode not specified"));
         }
+        co_await c.HTML(w->ToggleHardMode());
+    });
+
+    engine.route(brb::verb::post, "/press/:key", get_wordle, [&](brb::Context &c) -> brb::awaitable<void> {
+        auto w = c.get<std::shared_ptr<Wordle>>("wordle");
+        co_await c.HTML(w->Press(std::string(c.get(":key"))));
     });
 
     const auto run_opts = brb::Engine::run_opts{

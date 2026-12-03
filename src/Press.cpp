@@ -19,7 +19,7 @@ std::string Wordle::Press(std::string key) {
     if (key == "back") {
         if (active_col > 0) {
             current.pop_back();
-            rerender.push_back(Tile(active_row, active_col - 1));
+            rerender.push_back(Tile(active_row, active_col - 1, false, "outerHTML"));
         }
     } else if (key == "enter") {
         const auto word = current;
@@ -42,17 +42,17 @@ std::string Wordle::Press(std::string key) {
 
                 k = std::max(m, k);
 
-                rerender.push_back(Key(std::string(1, word[i])));
+                rerender.push_back(Key(std::string(1, word[i]), false, "outerHTML"));
             }
 
             if (word == answer) {
-                rerender.push_back(GameOver("won"));
+                rerender.push_back(GameOver("won", "outerHTML"));
                 game_over = true;
             } else if (guesses.size() >= max_guess) {
-                rerender.push_back(GameOver("lost"));
+                rerender.push_back(GameOver("lost", "outerHTML"));
                 game_over = true;
             } else if (active_row + 1 <= max_guess) {
-                rerender.push_back(Row(active_row + 1));
+                rerender.push_back(Row(active_row + 1, false, false, "outerHTML"));
             }
 
         } else {
@@ -60,22 +60,22 @@ std::string Wordle::Press(std::string key) {
             message  = err;
         }
 
-        rerender.push_back(Row(active_row, do_flash, do_shake));
+        rerender.push_back(Row(active_row, do_flash, do_shake, "outerHTML"));
     } else if (key.size() == 1 && key[0] >= 'a' && key[0] <= 'z') {
         if (active_col < answer.size()) {
             current.append(key);
-            rerender.push_back(Tile(active_row, active_col));
+            rerender.push_back(Tile(active_row, active_col, false, "outerHTML"));
         }
     } else {
-        return Toast("Invalid key: " + key);
+        return Toast("Invalid key: " + key, "outerHTML");
     }
 
-    rerender.push_back(Key(key));
-    rerender.push_back(Toast(message)); // update toast message or hide if empty
+    rerender.push_back(Key(key, false, "outerHTML"));
+    rerender.push_back(Toast(message, "outerHTML")); // update toast message or hide if empty
     if (game_over) {
         for (auto &keys : key_rows)
             for (auto &key : keys)
-                rerender.push_back(Key(key, true)); // disable all keys
+                rerender.push_back(Key(key, true, "outerHTML")); // disable all keys
     }
 
     return fmt::format("{}", fmt::join(rerender, "\n"));

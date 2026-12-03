@@ -1,6 +1,7 @@
 #pragma once
 
 #include <string>
+#include <optional>
 #include <vector>
 #include <unordered_map>
 #include <memory>
@@ -41,22 +42,22 @@ struct Wordle {
     std::string Game();
 
     // render toast
-    std::string Toast(std::string msg);
+    std::string Toast(std::string msg, std::optional<std::string> swap = std::nullopt);
 
     // render toggle hard mode
     std::string ToggleHardMode(bool do_toggle = false);
 
     // render a single row
-    std::string Row(size_t row, bool flash = false, bool shake = false);
+    std::string Row(size_t row, bool flash = false, bool shake = false, std::optional<std::string> swap = std::nullopt);
 
     // render a single tile
-    std::string Tile(size_t row, size_t col, bool flash = false);
+    std::string Tile(size_t row, size_t col, bool flash = false, std::optional<std::string> swap = std::nullopt);
 
     // render a single key
-    std::string Key(std::string k, bool disable = false);
+    std::string Key(std::string k, bool disable = false, std::optional<std::string> swap = std::nullopt);
 
     // render game over
-    std::string GameOver(std::string status);
+    std::string GameOver(std::string status, std::optional<std::string> swap = std::nullopt);
 
     // render htmx oob
     std::string Press(std::string key);

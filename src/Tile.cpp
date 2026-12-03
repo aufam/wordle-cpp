@@ -16,21 +16,19 @@ auto tile_label(char letter, int m) {
     return fmt::format("{:c}, {}", letter - 'a' + 'A', desc);
 };
 
-std::string Wordle::Tile(size_t i, size_t j, bool flash) {
+std::string Wordle::Tile(size_t i, size_t j, bool flash, std::optional<std::string> swap) {
     auto &g = *this;
-
-    auto div = div_<(role = "gridcell", hx_swap_oob = "outerHTML")>{};
-    div.attributes.push_back(fmt::format("id=\"tile-{}-{}\"", i, j));
 
     std::vector<std::string> classes = {"tile"};
     if (flash)
         classes.push_back("flip");
 
-    std::string style, aria_label;
+    std::optional<std::string> style, label;
+    std::string                content;
 
     if (i < g.guesses.size()) {
         auto &guessed = g.guesses[i];
-        div.content   = guessed.word[j];
+        content       = guessed.word[j];
 
         auto m = guessed.marks[j];
         if (m == 3)
@@ -40,19 +38,22 @@ std::string Wordle::Tile(size_t i, size_t j, bool flash) {
         else if (m == 1)
             classes.push_back("absent");
 
-        style      = fmt::format("animation-delay: {}ms", j * 280);
-        aria_label = tile_label(guessed.word[j], guessed.marks[j]);
+        style = fmt::format("animation-delay: {}ms", j * 280);
+        label = tile_label(guessed.word[j], guessed.marks[j]);
     } else if (i == g.guesses.size()) {
         classes.push_back("typed");
         if (j < g.current.size())
-            div.content = g.current[j];
+            content = g.current[j];
     }
 
-    div.attributes.push_back(fmt::format("class=\"{}\"", fmt::join(classes, " ")));
-    if (!style.empty())
-        div.attributes.push_back(fmt::format("style=\"{}\"", style));
-    if (!aria_label.empty())
-        div.attributes.push_back(fmt::format("aria-label=\"{}\"", aria_label));
+    return div_<>{
+        id          = fmt::format("tile-{}-{}", i, j),
+        class_      = fmt::format("{}", fmt::join(classes, " ")),
+        role        = "gridcell",
+        hx_swap_oob = swap,
+        style_      = style,
+        aria_label  = label,
 
-    return div;
+        content
+    };
 }

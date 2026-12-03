@@ -9,11 +9,14 @@ std::string Wordle::ToggleHardMode(bool do_toggle) {
 
     return button<>{
         type         = "button",
-        class_       = "toggle",
         id           = "toggle-hard-mode",
-        hx_post      = "press/toggle-hard-mode",
-        hx_swap_oob  = "outerHTML",
+        class_       = "toggle",
         aria_pressed = hard_mode ? "true" : "false",
+        hx_post      = "set",
+        hx_target    = "#toggle-hard-mode",
+        hx_swap      = "outerHTML",
+        name         = "hard_mode",
+        value        = hard_mode ? "false" : "true",
 
         hard_mode ? "Hard Mode: ON" : "Hard Mode: OFF",
     };
