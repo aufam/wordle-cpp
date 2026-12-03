@@ -58,11 +58,11 @@ int main() {
             co_await c.next();
         } catch (boost::system::system_error &e) {
             fmt::println("[{}:{}] {}", ep.address().to_string(), ep.port(), e.code().message());
-            c.res().result(brb::http::status::internal_server_error);
+            c.res().result(brb::status::internal_server_error);
             co_return;
         } catch (std::exception &e) {
             fmt::println("[{}:{}] {}", ep.address().to_string(), ep.port(), e.what());
-            c.res().result(brb::http::status::internal_server_error);
+            c.res().result(brb::status::internal_server_error);
             co_return;
         }
 
@@ -78,21 +78,12 @@ int main() {
     engine.use(logger, static_files, brb::middlewares::request_reader{.string_body = true});
 
     const auto get_id = [](brb::Context &c) {
-        std::string id;
+        const std::string key = "playground_id";
 
-        std::string_view cookie = c.req()[brb::http::field::cookie];
-        std::string_view key    = "playground_id=";
-
-        auto pos = cookie.find(key);
-        if (pos != std::string_view::npos) {
-            cookie = cookie.substr(pos + key.size());
-            cookie = cookie.substr(0, cookie.find(';'));
-            id     = std::string(cookie);
-        }
-
+        std::string id = c.cookie(key);
         if (id.empty()) {
             id = boost::uuids::to_string(boost::uuids::random_generator()());
-            c.res().set(brb::http::field::set_cookie, fmt::format("{}{}; Max-Age=31536000", key, id));
+            c.set_cookie({.name = key, .value = id, .max_age = 31536000});
         }
 
         return id;
@@ -115,7 +106,7 @@ int main() {
         return html;
     };
 
-    engine.route(brb::http::verb::get, "/", [&](brb::Context &c) -> brb::awaitable<void> {
+    engine.route(brb::verb::get, "/", [&](brb::Context &c) -> brb::awaitable<void> {
         auto id = get_id(c);
 
         auto w = [&]() {
@@ -127,12 +118,12 @@ int main() {
         }();
 
         c.response_string().body() = remove_oob(w->Page());
-        c.res().set(brb::http::field::content_type, "text/html");
+        c.res().set(brb::field::content_type, "text/html");
 
         co_return;
     });
 
-    engine.route(brb::http::verb::post, "/new", [&](brb::Context &c) -> brb::awaitable<void> {
+    engine.route(brb::verb::post, "/new", [&](brb::Context &c) -> brb::awaitable<void> {
         auto id = get_id(c);
 
         auto w = [&]() {
@@ -140,13 +131,10 @@ int main() {
             return all[id] = new_random(all.count(id) == 0 ? false : all.at(id)->hard_mode);
         }();
 
-        c.response_string().body() = remove_oob(w->Game());
-        c.res().set(brb::http::field::content_type, "text/html");
-
-        co_return;
+        co_await c.HTML(remove_oob(w->Game()));
     });
 
-    engine.route(brb::http::verb::post, "/press/:key", [&](brb::Context &c) -> brb::awaitable<void> {
+    engine.route(brb::verb::post, "/press/:key", [&](brb::Context &c) -> brb::awaitable<void> {
         auto id = get_id(c);
 
         auto [w, err] = [&]() -> std::pair<std::shared_ptr<Wordle>, std::string> {
@@ -157,19 +145,14 @@ int main() {
                 return {nullptr, "User data not found, please reload the page"};
         }();
 
-        auto key = std::string(c.get(":key"));
-        c.res().set(brb::http::field::content_type, "text/html");
-
         if (!err.empty()) {
-            c.response_string().body() = w->Toast(err);
-        } else if (key == "toggle-hard-mode") {
-            c.response_string().body() = w->ToggleHardMode(true);
+            co_await c.HTML(w->Toast(err));
+        } else if (auto key = std::string(c.get(":key")); key == "toggle-hard-mode") {
             fmt::println("hardmode={}", w->hard_mode);
+            co_await c.HTML(w->ToggleHardMode(true));
         } else {
-            c.response_string().body() = w->Press(key);
+            co_await c.HTML(w->Press(key));
         }
-
-        co_return;
     });
 
     const auto run_opts = brb::Engine::run_opts{

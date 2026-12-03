@@ -1,18 +1,55 @@
+/* Wordle-style theme. Light by default, dark when the OS prefers it.
+   Class names match the original markup (masthead, board, row, tile, key...). */
+
 :root {
-  --bg: #1c1626;
-  --surface: #261f33;
-  --line: #4a3f63;
-  --line-active: #9c8fc0;
-  --text: #f3eefc;
-  --muted: #a99fc4;
+  --bg: #ffffff;
+  --surface: #ffffff;
+  --line: #d3d6da;
+  /* empty tile border */
+  --line-active: #878a8c;
+  /* typed tile border */
+  --line-header: #d3d6da;
+  --text: #1a1a1b;
+  --muted: #787c7e;
 
-  --correct: #2e9e78;
-  --present: #d9a21b;
-  --absent: #3d3453;
+  --correct: #6aaa64;
+  --present: #c9b458;
+  --absent: #787c7e;
 
-  --tile: min(3.9rem, 15vw);
-  --gap: 0.35rem;
+  --key-bg: #d3d6da;
+  --key-text: #1a1a1b;
+  --on-color: #ffffff;
+  /* text on correct/present/absent */
+
+  --toast-bg: #1a1a1b;
+  --toast-text: #ffffff;
+
+  --tile: min(62px, 15vw);
+  --gap: 5px;
   --font: "Bricolage Grotesque", "Avenir Next", "Segoe UI", system-ui, sans-serif;
+  --font-title: "Karnak", "Georgia", "Times New Roman", serif;
+}
+
+@media (prefers-color-scheme: dark) {
+  :root {
+    --bg: #121213;
+    --surface: #121213;
+    --line: #3a3a3c;
+    --line-active: #565758;
+    --line-header: #3a3a3c;
+    --text: #ffffff;
+    --muted: #818384;
+
+    --correct: #538d4e;
+    --present: #b59f3b;
+    --absent: #3a3a3c;
+
+    --key-bg: #818384;
+    --key-text: #ffffff;
+
+    --toast-bg: #ffffff;
+    --toast-text: #121213;
+  }
 }
 
 * {
@@ -20,7 +57,7 @@
 }
 
 html {
-  color-scheme: dark;
+  color-scheme: light dark;
 }
 
 body {
@@ -32,30 +69,36 @@ body {
   display: flex;
   flex-direction: column;
   align-items: center;
-  padding: 1.25rem 0.75rem 2rem;
+  padding: 0 0 1.5rem;
 }
 
+/* ---------- header ---------- */
 .masthead {
+  width: 100%;
   text-align: center;
+  padding: 0.55rem 0.75rem 0.5rem;
+  border-bottom: 1px solid var(--line-header);
 }
 
 .masthead h1 {
   margin: 0;
-  font-size: 2.6rem;
-  font-weight: 800;
-  letter-spacing: -0.03em;
-  line-height: 1;
+  font-family: var(--font-title);
+  font-size: 2.1rem;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+  line-height: 1.1;
 }
 
 .masthead p {
-  margin: 0.4rem 0 0;
+  margin: 0.15rem 0 0;
   color: var(--muted);
-  font-size: 0.95rem;
+  font-size: 0.8rem;
 }
 
 main {
   width: 100%;
   max-width: 30rem;
+  padding: 0 0.5rem;
 }
 
 .game {
@@ -66,18 +109,18 @@ main {
 
 /* ---------- toast ---------- */
 .toast-slot {
-  height: 3rem;
+  height: 3.5rem;
   display: grid;
   place-items: center;
 }
 
 .toast {
-  background: var(--text);
-  color: var(--bg);
+  background: var(--toast-bg);
+  color: var(--toast-text);
   font-weight: 700;
   font-size: 0.9rem;
-  padding: 0.45rem 0.9rem;
-  border-radius: 0.4rem;
+  padding: 0.8rem 1rem;
+  border-radius: 4px;
 }
 
 /* ---------- board ---------- */
@@ -100,15 +143,39 @@ main {
   place-items: center;
   background: var(--final);
   border: 2px solid var(--line);
-  border-radius: 0.3rem;
-  font-size: calc(var(--tile) * 0.55);
-  font-weight: 800;
+  border-radius: 0;
+  color: var(--text);
+  font-size: 2rem;
+  font-weight: 700;
+  line-height: 1;
   text-transform: uppercase;
   user-select: none;
 }
 
+/* Letter typed: darker border and a quick pop */
 .tile.typed {
   border-color: var(--line-active);
+  animation: pop 0.1s ease-in-out;
+}
+
+@keyframes pop {
+  0% {
+    transform: scale(1);
+  }
+
+  50% {
+    transform: scale(1.1);
+  }
+
+  100% {
+    transform: scale(1);
+  }
+}
+
+.tile.correct,
+.tile.present,
+.tile.absent {
+  color: var(--on-color);
 }
 
 .tile.correct {
@@ -128,63 +195,70 @@ main {
 
 /* The reveal: each tile flips edge-on, swaps to its result colour, flips back. */
 .tile.flip {
-  animation: flip 0.6s ease both;
+  animation: flip 0.5s ease-in-out both;
 }
 
 @keyframes flip {
 
-  0%,
-  49% {
+  0% {
     transform: rotateX(0deg);
     background: var(--surface);
     border-color: var(--line-active);
+    color: var(--text);
   }
 
   49.9% {
-    transform: rotateX(90deg);
+    transform: rotateX(-90deg);
     background: var(--surface);
+    border-color: var(--line-active);
+    color: var(--text);
   }
 
   50% {
-    transform: rotateX(90deg);
+    transform: rotateX(-90deg);
     background: var(--final);
     border-color: var(--final);
+    color: var(--on-color);
   }
 
   100% {
     transform: rotateX(0deg);
     background: var(--final);
     border-color: var(--final);
+    color: var(--on-color);
   }
 }
 
 .row.shake {
-  animation: shake 0.4s;
+  animation: shake 0.6s;
 }
 
 @keyframes shake {
 
+  10%,
+  90% {
+    transform: translateX(-1px);
+  }
+
   20%,
-  60% {
-    transform: translateX(-6px);
+  80% {
+    transform: translateX(2px);
+  }
+
+  30%,
+  50%,
+  70% {
+    transform: translateX(-4px);
   }
 
   40%,
-  80% {
-    transform: translateX(6px);
+  60% {
+    transform: translateX(4px);
   }
 }
 
 /* ---------- end of game ---------- */
-.end {
-  margin-top: 1rem;
-  display: flex;
-  align-items: center;
-  gap: 1rem;
-  flex-wrap: wrap;
-  justify-content: center;
-}
-
+.end,
 .game-over {
   margin-top: 1rem;
   display: flex;
@@ -196,65 +270,74 @@ main {
 
 .end-title {
   margin: 0;
-  font-size: 1.15rem;
-  font-weight: 500;
+  font-size: 1.1rem;
+  font-weight: 700;
 }
 
 .answer {
-  font-weight: 800;
+  font-weight: 700;
   text-transform: uppercase;
   letter-spacing: 0.08em;
 }
 
 .again {
   font: inherit;
-  font-weight: 800;
-  color: #fff;
-  background: var(--correct);
+  font-weight: 700;
+  color: var(--bg);
+  background: var(--text);
   border: 0;
-  border-radius: 0.4rem;
-  padding: 0.6rem 1.1rem;
+  border-radius: 2rem;
+  padding: 0.7rem 1.6rem;
   cursor: pointer;
 }
 
 .again:hover {
-  filter: brightness(1.1);
+  opacity: 0.85;
 }
 
 /* ---------- keyboard ---------- */
 .keyboard {
-  margin-top: 1.5rem;
+  margin-top: 1.25rem;
   width: 100%;
   display: grid;
-  gap: 0.4rem;
+  gap: 0.5rem;
 }
 
 .krow {
   display: flex;
   justify-content: center;
-  gap: 0.3rem;
+  gap: 0.4rem;
 }
 
 .key {
   flex: 1 1 0;
-  max-width: 2.8rem;
-  height: 3.4rem;
+  max-width: 43px;
+  height: 58px;
   padding: 0;
   font: inherit;
   font-weight: 700;
-  font-size: 1rem;
+  font-size: 1.25rem;
   text-transform: uppercase;
-  color: var(--text);
-  background: var(--line);
+  color: var(--key-text);
+  background: var(--key-bg);
   border: 0;
-  border-radius: 0.35rem;
+  border-radius: 4px;
   cursor: pointer;
+  user-select: none;
+  -webkit-tap-highlight-color: transparent;
+  transition: background-color 0.2s ease;
 }
 
 .key.wide {
-  flex-grow: 1.6;
-  max-width: 4.4rem;
-  font-size: 0.78rem;
+  flex-grow: 1.5;
+  max-width: 65px;
+  font-size: 0.75rem;
+}
+
+.key.correct,
+.key.present,
+.key.absent {
+  color: var(--on-color);
 }
 
 .key.correct {
@@ -263,16 +346,18 @@ main {
 
 .key.present {
   background: var(--present);
-  color: #1c1626;
 }
 
 .key.absent {
   background: var(--absent);
-  color: var(--muted);
 }
 
 .key:hover:not(:disabled) {
-  filter: brightness(1.15);
+  filter: brightness(0.95);
+}
+
+.key:active:not(:disabled) {
+  filter: brightness(0.9);
 }
 
 .key:disabled {
@@ -285,66 +370,76 @@ main {
   outline-offset: 2px;
 }
 
+@media (max-width: 480px) {
+  .masthead h1 {
+    font-size: 1.8rem;
+  }
+
+  .krow {
+    gap: 0.3rem;
+  }
+
+  .key {
+    height: 54px;
+    font-size: 1.1rem;
+  }
+}
+
 @media (prefers-reduced-motion: reduce) {
 
+  .tile.typed,
   .tile.flip,
   .row.shake {
     animation: none;
   }
+
+  .key {
+    transition: none;
+  }
 }
 
+/* ---------- mode toggle ---------- */
 .mode-toggle {
   display: flex;
   justify-content: center;
-  margin: 1rem 0 1.25rem;
+  margin: 0.75rem 0 0.25rem;
 }
 
 .toggle {
   display: inline-flex;
   align-items: center;
-  gap: 0.65rem;
-
-  padding: 0.55rem 0.85rem;
+  gap: 0.6rem;
+  padding: 0.45rem 0.9rem;
   border: 1px solid var(--line);
   border-radius: 999px;
-
   background: var(--surface);
   color: var(--muted);
-
   font-family: var(--font);
   font-size: 0.8rem;
-  font-weight: 600;
-  letter-spacing: 0.025em;
-
+  font-weight: 700;
   cursor: pointer;
-  transition: border-color 150ms ease, color 150ms ease,
-    background-color 150ms ease;
+  transition: border-color 150ms ease, color 150ms ease;
 }
 
-/* Indicator */
 .toggle::before {
   content: "";
   width: 0.55rem;
   height: 0.55rem;
   flex-shrink: 0;
   border-radius: 50%;
-  background: var(--muted);
-  transition: background-color 150ms ease, box-shadow 150ms ease;
+  background: var(--line-active);
+  transition: background-color 150ms ease;
 }
 
-/* Active */
 .toggle[aria-pressed="true"] {
-  color: var(--correct);
+  color: var(--text);
   border-color: var(--correct);
-  background: color-mix(in srgb, var(--correct) 10%, var(--surface));
 }
 
 .toggle[aria-pressed="true"]::before {
   background: var(--correct);
-  box-shadow: 0 0 0 3px color-mix(in srgb, var(--correct) 20%, transparent);
 }
 
-/* Hover */
 .toggle:hover {
   border-color: var(--line-active);
   color: var(--text);
@@ -352,16 +447,13 @@ main {
 
 .toggle[aria-pressed="true"]:hover {
   border-color: var(--correct);
-  color: var(--correct);
 }
 
-/* Focus */
 .toggle:focus-visible {
   outline: 2px solid var(--line-active);
   outline-offset: 3px;
 }
 
-/* Press */
 .toggle:active {
   transform: scale(0.97);
 }

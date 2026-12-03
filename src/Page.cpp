@@ -22,13 +22,13 @@ std::string Wordle::Page() {
             link_<(rel = "stylesheet", href = "style.css")>,
 
             title<>{"Wordle"},
-            script<(src = "https://cdn.jsdelivr.net/npm/htmx.org@4.0.1/dist/htmx.min.js", crossorigin = "anonymous")>{}
+            script<(src = htmx_min_js, crossorigin = "anonymous")>{}
         ),
 
         body<>(
             header<(class_ = "masthead")>{
                 h1<>{"Wordle"},
-                p<>{"Guest the five-letter word in six tries."},
+                p<>{"A server-side Wordle written purely in C++ with htmx 4, because why not"},
             },
 
             main<>{
