@@ -48,7 +48,7 @@ std::string Wordle::Tile(size_t i, size_t j, bool flash, std::optional<std::stri
 
     return div_<>{
         id          = fmt::format("tile-{}-{}", i, j),
-        class_      = fmt::format("{}", fmt::join(classes, " ")),
+        class_      = classes,
         role        = "gridcell",
         hx_swap_oob = swap,
         style_      = style,
